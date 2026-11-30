@@ -1,13 +1,14 @@
 using TOFData.SynthMassSpec
 using Plots
 
+#set backend for Plots to resolve issue with displaying multiple plots
 pythonplot()
 
-M = 200
-N = 5
+M = 200     #nr. m/z bins
+N = 5       #nr. of compounds
 sigma = 4.0
 
-CompoundSpectrum = compoundSpectraMatrix(N,M,sigma)
+CompoundSpectrum, pos = compoundSpectraMatrix(N,M,sigma)
 
 TotalSpectrum = totalSpecMatrix(N,CompoundSpectrum)
 

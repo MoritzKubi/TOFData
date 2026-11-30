@@ -1,5 +1,5 @@
 module TOFData
 
-# Write your package code here.
+    include("SyntheticMassSpec.jl")
 
 end

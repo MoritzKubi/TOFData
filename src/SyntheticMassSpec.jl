@@ -3,9 +3,8 @@ module SynthMassSpec
     using Random, Plots
     export compoundSpectraMatrix, totalSpecMatrix, plotSpec, gaussianBasisMatrix, estimatePeaks, reconstructSpec
 
+    # set up random number generator for synthetic spectrum
     Random.seed!(42)
-
-
 
     """
         compoundSpectraMatrix(comps::Int64, bins::Int64, sig::Float64)
@@ -21,30 +20,38 @@ module SynthMassSpec
 
     #Returns
     -spectra::Matrix{Float64}
-    -positions::Matrix{Float64}
+    -peak_pos::Matrix{Float64}
+    -xz_bins::Vector{Float64}
+    -amplitudes::Matrix{Float64}
     """
     function compoundSpectraMatrix(comps::Int64, bins::Int64, sig::Float64)
-
+        # setup vector/matrix for synthetic data
         spectra = zeros(comps, bins)
         xz_bins = collect(1.0:bins)
-        positions = zeros(comps, 3)
+        peak_pos = zeros(comps, 3)           # 3 peaks per compound
+        amplitudes = zeros(comps, 3)
 
+        # calculate peaks for each compound
         for i in 1:comps
             for j in 1:3
 
                 pos = rand(1:bins)
                 amp = rand(50.0:180.0)
 
+                # calculate gaussian peaks
                 peak = amp .* exp.(.-((xz_bins .- pos).^2)./(2*sig^2))
 
                 spectra[i,:] = peak
-                positions[i,j] = pos
+                peak_pos[i,j] = pos
+                amplitudes[i,j] = amp
             end
         end
 
+        # add noise to spectrum
         spectra .*= abs.(0.5 .* randn(comps, bins))
 
-        return spectra, positions
+        # ; allows to access each return example: .spectra
+        return (; spectra, peak_pos, xz_bins, amplitudes)
     end
 
     """
@@ -60,6 +67,7 @@ module SynthMassSpec
     -totalSpec::Matrix{Float64}
     """
     function totalSpecMatrix(comps::Int64, spec::Matrix{Float64})
+        # use matrix multiplication to get one total spectrum
         A = ones(1,comps)
         totalSpec = A*spec
 
@@ -71,8 +79,9 @@ module SynthMassSpec
 
     Set up plots for different spectra.
 
-    Allow different methodes according to separate keyword: either seperate plots for each compound spectrum, one
-    plot combining all spectra.
+    Allow different methodes according to separate keyword:
+        - seperate plots for each compound spectrum.
+        - one plot combining all spectra.
 
     #Arguments
     -spec::Matrix{Float64}
@@ -86,7 +95,6 @@ module SynthMassSpec
     function plotSpec(spec::Matrix{Float64}, bins::Int64, Title::String = "", separate=false)
 
         mz_bins = collect(1.0:bins)
-        labels = ["Compound $i" for i in 1:size(spec, 1)]
 
         plots = []
 
@@ -116,7 +124,7 @@ module SynthMassSpec
 
     #Arguments
     -bins::Int64
-    -positions::Matrix{Float64}
+    -positions::Matrix{Float64}     Has to be same as in initial spectrum
     -sigma::Float64
     -comps::Int64
 
@@ -170,7 +178,5 @@ module SynthMassSpec
 
         return reconstructed
     end
-
-
 
 end

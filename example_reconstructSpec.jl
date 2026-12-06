@@ -1,22 +1,27 @@
 using TOFData.SynthMassSpec
 using Plots
 
-#set pythonplot() as backend for Plots to avoid issues displaying multiple plots
-pythonplot()
-
+# define initial conditions
 M = 200         #nr. m/z bins
 N = 5           #nr. of compounds
 sigma = 4.0     
 
-CompoundSpectrum, positions = compoundSpectraMatrix(N,M,sigma)
+# create compound spectra
+CompoundSpectrum = compoundSpectraMatrix(N,M,sigma)
 
-TotalSpectrum = totalSpecMatrix(N,CompoundSpectrum)
+# combine into total spectrum
+TotalSpectrum = totalSpecMatrix(N,CompoundSpectrum.spectra)
 
-G = gaussianBasisMatrix(M,positions,sigma,N)
+default(reuse=false)
 
+# calculate gaussian basis matrix and estimated peaks
+G = gaussianBasisMatrix(M,CompoundSpectrum.peak_pos,sigma,N)
 A = estimatePeaks(G,TotalSpectrum)
+
+# create reconstructed spectrum
 rec = reconstructSpec(G,A)
 
+# plot both spectra to compare
 plt1 = plotSpec(TotalSpectrum, M, "TotalSpectrum")
 plt2 = plotSpec(rec,M,"reconstructedSpec")
 display(plot(plt1[1], plt2[1], size=(800,500)))

@@ -1,19 +1,28 @@
 using TOFData.SynthMassSpec
 using Plots
 
-#set backend for Plots to resolve issue with displaying multiple plots
-pythonplot()
-
+# define initial conditions
 M = 200     #nr. m/z bins
 N = 5       #nr. of compounds
 sigma = 4.0
 
-CompoundSpectrum, pos = compoundSpectraMatrix(N,M,sigma)
+# create spectra for N compounds
+CompoundSpectrum = compoundSpectraMatrix(N, M, sigma)
 
-TotalSpectrum = totalSpecMatrix(N,CompoundSpectrum)
+# combine compound spectra to total spectrum
+TotalSpectrum = totalSpecMatrix(N,CompoundSpectrum.spectra)
 
-plot1 = plotSpec(CompoundSpectrum, M, "", true)
-plot2 = plotSpec(TotalSpectrum, M, "TotalSpectrum")
+# allow for all Figures to be shown at once
+default(reuse=false)
 
-display.(plot1)
-display(plot2[1])
+# create plots
+plt = plotSpec(CompoundSpectrum.spectra, M, "", true)
+
+plt2 = plotSpec(TotalSpectrum, M, "total spectrum")[1]
+plt3 = plotSpec(CompoundSpectrum.spectra, M, "combined spectra", false)[1]
+
+plt_final = plot(plt[1], plt[2], plt[3], plt[4], plt[5], plt2, plt3, layout=(4,2), size=(1200,1400))
+
+
+# show plots
+display(plt_final)

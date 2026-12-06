@@ -3,11 +3,7 @@
 ### Description
 
 A small package that allows users to create simple synthetic mass spectra with randomly generated peaks and peak  
-positions for a number of compounds. Users can plot the spectra and safe the data to HDF5 files and CSV files.  
-
-### Features
-
-
+positions for a number of n compounds. Users can plot the spectra and safe the data to HDF5 files and CSV files.  
 
 
 ### Function Documentation
@@ -89,5 +85,31 @@ positions for a number of compounds. Users can plot the spectra and safe the dat
 
 
 ### Installation
+
+##### Option one:  installing directly from GitHub using Julia Package manager
+- Open the Julia REPL in your desired working envirnoment  
+- Execute:  
+    using Pkg  
+    Pkg.add(url="https://github.com/MoritzKubi/TOFData.git")  
+- Julia automaticaly installs package and its dependencies.  
+- After installation, load the package using:  
+    using TOFData  
+- Run the tests using:  
+    Pkg.test("TOFData)
+
+##### Option two: using git clone  
+- In git bash or a Terminal:  
+    git clone https://github.com/MoritzKubi/TOFData.git  
+- This creates a file "TOFData" in your current directory.  
+- Move to repository using:  
+    cd ./path/to/TOFData  
+- Open Julia REPL, execute:  
+    using Pkg  
+    Pkg.activate(".")
+    Pkg.instantiate()  
+    Pkg.test()  
+- Load the Package:  
+    using TOFData  
+
 
 [![Build Status](https://github.com/Moritz Kubitschek/TOFData.jl/actions/workflows/CI.yml/badge.svg?branch=master)](https://github.com/Moritz Kubitschek/TOFData.jl/actions/workflows/CI.yml?query=branch%3Amaster)

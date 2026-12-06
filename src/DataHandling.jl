@@ -20,7 +20,7 @@ module storeHDF5
         # open hdf5 file with given filname
         TOFfile = h5open(file_name, "cw")
 
-        # create groups
+        # create file structure
         for i in groups
             create_group(TOFfile, i)
         end
@@ -45,7 +45,7 @@ module storeHDF5
         # open hdf5 file 
         file = h5open(file_name, "r+")
 
-        # safe given data to group, show error if one occures
+        # safe given data to group; show error if one occures
         try
             file[group][dataset_name] = dataset
         catch error
@@ -69,10 +69,11 @@ module storeHDF5
     -rd::Any    Data retrived from given group and dataset
     """
     function readHDF5(file_name::String, group::String, dataset_name::String)
+        # open file
         file = h5open(file_name, "r")
-        g = file[group][dataset_name]
 
-        rd = read(g)
+        # read data 
+        rd = read(file[group][dataset_name])
 
         close(file)
 
@@ -116,6 +117,7 @@ module storeCSV
     -csv_filename::String   recommended: end with ".csv"
     """
     function h5_to_csv(h5_filename::String, csv_filename::String)
+        # open hdf5 file
         h5 = h5open(h5_filename, "r")
 
         # access relevant groups

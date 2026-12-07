@@ -111,5 +111,9 @@ positions for a number of n compounds. Users can plot the spectra and safe the d
 - Load the Package:  
     using TOFData  
 
+### AI statement:  
+
+Chat GPT was used as debugging tool and to get information/recommendations for unclear or unknown functions,  methodes or packages. The majority of runtests.jl was directly taken from Chat GPT after thurough inspection for  
+correctnes and useability.
 
 [![Build Status](https://github.com/Moritz Kubitschek/TOFData.jl/actions/workflows/CI.yml/badge.svg?branch=master)](https://github.com/Moritz Kubitschek/TOFData.jl/actions/workflows/CI.yml?query=branch%3Amaster)

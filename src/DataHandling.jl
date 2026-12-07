@@ -50,6 +50,7 @@ module storeHDF5
             file[group][dataset_name] = dataset
         catch error
             println("ERROR: ", error)
+            rethrow()
         end
         
         close(file)

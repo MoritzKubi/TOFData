@@ -241,9 +241,252 @@ using Test
 end
 
 @testset "test storeHDF5" begin
-    
+
+    @testset "createHDF5" begin
+
+        @testset "HDF5 file creation" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                @test isfile(filename)
+                @test filesize(filename) > 0
+            end
+        end
+
+        @testset "HDF5 group creation" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                h5open(filename, "r") do file
+                    @test haskey(file, "mz_bins")
+                    @test haskey(file, "total_spectrum")
+                    @test haskey(file, "peak_positions")
+                    @test haskey(file, "peak_intensities")
+                end
+            end
+        end
+
+        @testset "Empty HDF5 groups" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                h5open(filename, "r") do file
+                    for group in groups
+                        @test isempty(keys(file[group]))
+                    end
+                end
+            end
+        end
+    end
+
+    @testset "safeToHDF5" begin
+        
+        @testset "dataset creation" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                dataset = collect(1.0:100.0)
+
+                safeToHDF5(filename, "mz_bins", "bins", dataset)
+
+                h5open(filename, "r") do file
+                    @test haskey(file["mz_bins"], "bins")
+                end
+            end
+        end
+
+        @testset "dataset integrity" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                dataset = collect(1.0:100.0)
+
+                safeToHDF5(filename, "mz_bins", "bins", dataset)
+
+                h5open(filename, "r") do file
+                    loaded_data = read(file["mz_bins"]["bins"])
+
+                    @test loaded_data == dataset
+                end
+            end
+        end
+
+        @testset "different dataset types" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                vector_data = collect(1.0:100.0)
+                matrix_data = rand(5, 3)
+
+                safeToHDF5(filename, "mz_bins", "bins", vector_data)
+                safeToHDF5(filename, "peak_positions", "positions", matrix_data)
+
+                h5open(filename, "r") do file
+                    @test read(file["mz_bins"]["bins"]) == vector_data
+                    @test read(file["peak_positions"]["positions"]) == matrix_data
+                end
+            end
+        end
+
+        @testset "Multiple datasets" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                data1 = [1.0, 2.0, 3.0]
+                data2 = [4.0, 5.0, 6.0]
+
+                safeToHDF5(filename, "mz_bins", "bins1", data1)
+                safeToHDF5(filename, "mz_bins", "bins2", data2)
+
+                h5open(filename, "r") do file
+                    @test haskey(file["mz_bins"], "bins1")
+                    @test haskey(file["mz_bins"], "bins2")
+
+                    @test read(file["mz_bins"]["bins1"]) == data1
+                    @test read(file["mz_bins"]["bins2"]) == data2
+                end
+            end
+        end
+
+        @testset "Writing to different groups" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                safeToHDF5(filename, "mz_bins", "bins", [1.0, 2.0])
+                safeToHDF5(filename, "total_spectrum", "total", rand(1, 10))
+                safeToHDF5(filename, "peak_positions", "positions", rand(3, 3))
+                safeToHDF5(filename, "peak_intensities", "intensities", rand(3, 3))
+
+                h5open(filename, "r") do file
+                    @test haskey(file["mz_bins"], "bins")
+                    @test haskey(file["total_spectrum"], "total")
+                    @test haskey(file["peak_positions"], "positions")
+                    @test haskey(file["peak_intensities"], "intensities")
+                end
+            end
+        end
+
+        @testset "invalid group" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                @test_throws Exception safeToHDF5(
+                    filename, "wrong_group", "data", [1.0, 2.0]
+                )
+            end
+        end
+    end
+
+    @testset "readHDF5" begin
+        
+        @testset "data retrieval" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                dataset = [1.0, 2.0, 3.0, 4.0]
+
+                safeToHDF5(filename, "mz_bins", "bins", dataset)
+
+                result = readHDF5(filename, "mz_bins", "bins")
+
+                @test result == dataset
+            end
+        end
+
+        @testset "different dataset types" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                vector_data = collect(1.0:100.0)
+                matrix_data = rand(5, 3)
+
+                safeToHDF5(filename, "mz_bins", "bins", vector_data)
+                safeToHDF5(filename, "peak_positions", "positions", matrix_data)
+
+                loaded_vector = readHDF5(filename, "mz_bins", "bins")
+                loaded_matrix = readHDF5(filename, "peak_positions", "positions")
+
+                @test loaded_vector isa Vector{Float64}
+                @test loaded_matrix isa Matrix{Float64}
+
+                @test loaded_vector == vector_data
+                @test loaded_matrix == matrix_data
+            end
+        end
+
+        @testset "reading from different groups" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                data = rand(3, 3)
+
+                safeToHDF5(filename, "mz_bins", "bins", collect(1.0:10.0))
+                safeToHDF5(filename, "total_spectrum", "total", data)
+                safeToHDF5(filename, "peak_positions", "positions", data)
+                safeToHDF5(filename, "peak_intensities", "intensities", data)
+
+                @test readHDF5(filename, "mz_bins", "bins") == collect(1.0:10.0)
+                @test readHDF5(filename, "total_spectrum", "total") == data
+                @test readHDF5(filename, "peak_positions", "positions") == data
+                @test readHDF5(filename, "peak_intensities", "intensities") == data
+            end
+        end
+
+        @testset "multiple datasets" begin
+            mktempdir() do dir
+                filename = joinpath(dir, "test.h5")
+
+                createHDF5(filename)
+
+                data1 = [1.0, 2.0, 3.0]
+                data2 = [4.0, 5.0, 6.0]
+
+                safeToHDF5(filename, "mz_bins", "bins1", data1)
+                safeToHDF5(filename, "mz_bins", "bins2", data2)
+
+                result1 = readHDF5(filename, "mz_bins", "bins1")
+                result2 = readHDF5(filename, "mz_bins", "bins2")
+
+                @test result1 == data1
+                @test result2 == data2
+            end
+        end
+    end
 end
 
 @testset "test storeCSV" begin
-    
+
+
+
+    @testset "loaded peaks match original peaks" begin
+        
+    end
+
+    @testset "loaded amplitudes match original amplitudes" begin
+        
+    end
 end

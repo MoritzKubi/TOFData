@@ -14,7 +14,7 @@ positions for a number of n compounds. Users can plot the spectra and safe the d
     - compoundSpectraMatrix(comps::Int64, bins::Int64, sig::Float64):  
         Calculate a synthetic mass spectrum with three peaks for each of n different compounds.  
 
-        Peaks are calculated using $$ A\exp\left(-\frac{(m/z-\mu)^2}{2\sigma^2}\right) $$ where amplitude A  
+        Peaks are calculated using $A\exp\left(-\frac{(m/z-\mu)^2}{2\sigma^2}\right)$ where amplitude A  
         is choosen by a random number generator.  
             m/z ... mz bins or positions  
             $$\mu$$ ... position of a peak  

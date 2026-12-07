@@ -26,7 +26,7 @@ positions for a number of n compounds. Users can plot the spectra and safe the d
     - plotSpec(spec::Matrix{Float64}, bins::Int64, Title::String = "", separate=false):  
         Allow to plot mass spectra. This function creates plots for a spectrum by assigning an intensity value  
         to each mz bin. Depending on the "separate" keyword it allows to either create individual plots for each  
-        compound or have them combined in one plot. Returns an array containing Plots.Plot{Plots.PythonPlotBackend}  
+        compound or have them combined in one plot. Returns an array containing Plots.Plot  
         objects that can then be displayed using the Plots.jl package.  
     - gaussianBasisMatrix(bins::Int64, positions::Matrix{Float64}, sigma::Float64, comps::Int64):  
         Creates a matrix (200 x n, with n: nr of compounds) containing one Gaussian peak per column.  

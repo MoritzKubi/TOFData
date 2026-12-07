@@ -21,15 +21,18 @@ module SynthMassSpec
     #Returns
     -spectra::Matrix{Float64}
     -peak_pos::Matrix{Float64}
-    -xz_bins::Vector{Float64}
+    -mz_bins::Vector{Float64}
     -amplitudes::Matrix{Float64}
     """
     function compoundSpectraMatrix(comps::Int64, bins::Int64, sig::Float64)
         # setup vector/matrix for synthetic data
         spectra = zeros(comps, bins)
-        xz_bins = collect(1.0:bins)
+        mz_bins = collect(1.0:bins)
         peak_pos = zeros(comps, 3)           # 3 peaks per compound
         amplitudes = zeros(comps, 3)
+
+        # add noise to spectrum
+        spectra .+= abs.(0.5 .* randn(comps, bins))
 
         # calculate peaks for each compound
         for i in 1:comps
@@ -39,19 +42,17 @@ module SynthMassSpec
                 amp = rand(50.0:180.0)
 
                 # calculate gaussian peaks
-                peak = amp .* exp.(.-((xz_bins .- pos).^2)./(2*sig^2))
+                peak = amp .* exp.(.-((mz_bins .- pos).^2)./(2*sig^2))
 
-                spectra[i,:] = peak
+                spectra[i,:] += peak
                 peak_pos[i,j] = pos
                 amplitudes[i,j] = amp
             end
         end
 
-        # add noise to spectrum
-        spectra .*= abs.(0.5 .* randn(comps, bins))
-
+        
         # ; allows to access each return example: .spectra
-        return (; spectra, peak_pos, xz_bins, amplitudes)
+        return (; spectra, peak_pos, mz_bins, amplitudes)
     end
 
     """
@@ -90,13 +91,13 @@ module SynthMassSpec
     -separate::Bool true...individual plots for each compound spectrum, false...one combined plot
 
     #Returns
-    -plots::Vector{Plots.Plot{Plots.PythonPlotBackend}}
+    -plots::Vector{Plots.Plot}
     """
     function plotSpec(spec::Matrix{Float64}, bins::Int64, Title::String = "", separate=false)
 
         mz_bins = collect(1.0:bins)
 
-        plots = []
+        plots = Plots.Plot[]
 
         if separate == true
             for i in 1:size(spec)[1]

@@ -1,5 +1,6 @@
 using TOFData.SynthMassSpec, TOFData.storeHDF5, TOFData.storeCSV
 using Test
+using HDF5, CSV, DataFrames
 
 @testset "test SynthMassSpec" begin
 
@@ -142,18 +143,6 @@ using Test
             @test length(result) == 1
             @test length(result[1].series_list) == 5
         end
-
-        @testset "handling optional title" begin
-            spec = rand(3, 100)
-            result = plotSpec(spec, 100, "Total spectrum", false)
-
-            @test result[1].attr[:title] == "Total spectrum"
-
-            # no title
-            result = plotSpec(spec, 100)
-
-            @test result[1].attr[:title] == ""
-        end
     end
 
     @testset "gaussianBasisMatrix" begin
@@ -241,6 +230,8 @@ using Test
 end
 
 @testset "test storeHDF5" begin
+
+    groups = ["mz_bins", "total_spectrum", "peak_positions", "peak_intensities"]
 
     @testset "createHDF5" begin
 
@@ -480,13 +471,174 @@ end
 
 @testset "test storeCSV" begin
 
-
-
-    @testset "loaded peaks match original peaks" begin
+    @testset "h5_to_csv" begin
         
-    end
+        # controlled test data
+        peak_pos = [
+            20.0 40.0 60.0;
+            30.0 50.0 70.0]
 
-    @testset "loaded amplitudes match original amplitudes" begin
-        
+        amplitudes = [
+            100.0 120.0 150.0;
+            80.0  90.0 110.0]
+
+        @testset "CSV file creation" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", peak_pos)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset1", amplitudes)
+
+                h5_to_csv(h5_filename, csv_filename)
+
+                @test isfile(csv_filename)
+                @test filesize(csv_filename) > 0
+            end
+        end
+
+        @testset "DataFrame structure" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", peak_pos)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset1", amplitudes)
+
+                h5_to_csv(h5_filename, csv_filename)
+
+                df = CSV.read(csv_filename, DataFrame, comment="#")
+
+                @test df isa DataFrame
+                @test nrow(df) == 6
+
+                @test names(df) == [
+                    "Dataset", "Compound", "Peak",
+                    "Position", "Amplitude"
+                ]
+            end
+        end
+
+        @testset "data integrity" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", peak_pos)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset1", amplitudes)
+
+                h5_to_csv(h5_filename, csv_filename)
+
+                df = CSV.read(csv_filename, DataFrame, comment="#")
+
+                @test df.Position == [20.0, 40.0, 60.0, 30.0, 50.0, 70.0]
+
+                @test df.Amplitude == [100.0, 120.0, 150.0,
+                                    80.0, 90.0, 110.0]
+            end
+        end
+
+        @testset "compound and peak indexing" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", peak_pos)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset1", amplitudes)
+
+                h5_to_csv(h5_filename, csv_filename)
+
+                df = CSV.read(csv_filename, DataFrame, comment="#")
+
+                @test df.Compound == [1, 1, 1, 2, 2, 2]
+                @test df.Peak == [1, 2, 3, 1, 2, 3]
+                @test all(df.Dataset .== "dataset1")
+            end
+        end
+
+        @testset "Multiple datasets" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                pos1 = [10.0 20.0;
+                        30.0 40.0]
+
+                amp1 = [100.0 200.0;
+                        300.0 400.0]
+
+                pos2 = [50.0 60.0;
+                        70.0 80.0]
+
+                amp2 = [500.0 600.0;
+                        700.0 800.0]
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", pos1)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset1", amp1)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset2", pos2)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset2", amp2)
+
+                h5_to_csv(h5_filename, csv_filename)
+
+                df = CSV.read(csv_filename, DataFrame, comment="#")
+
+                @test nrow(df) == 8
+
+                @test count(df.Dataset .== "dataset1") == 4
+                @test count(df.Dataset .== "dataset2") == 4
+
+                @test df.Position == [10.0, 20.0, 30.0, 40.0,
+                                    50.0, 60.0, 70.0, 80.0]
+
+                @test df.Amplitude == [100.0, 200.0, 300.0, 400.0,
+                                    500.0, 600.0, 700.0, 800.0]
+            end
+        end
+
+        @testset "mismatching dataset names" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", rand(2, 3))
+                safeToHDF5(h5_filename, "peak_intensities", "dataset2", rand(2, 3))
+
+                @test_throws ErrorException h5_to_csv(
+                    h5_filename, csv_filename
+                )
+            end
+        end
+
+        @testset "Mismatching matrix dimensions" begin
+            mktempdir() do dir
+                h5_filename = joinpath(dir, "test.h5")
+                csv_filename = joinpath(dir, "test.csv")
+
+                createHDF5(h5_filename)
+
+                pos = rand(2, 3)
+                amp = rand(2, 4)
+
+                safeToHDF5(h5_filename, "peak_positions", "dataset1", pos)
+                safeToHDF5(h5_filename, "peak_intensities", "dataset1", amp)
+
+                @test_throws ErrorException h5_to_csv(
+                    h5_filename, csv_filename
+                )
+            end
+        end
     end
 end

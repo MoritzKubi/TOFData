@@ -11,7 +11,7 @@ sigma = 4.0
 CompoundSpectrum = compoundSpectraMatrix(N, M, sigma)
 
 # safe synthetic spectrum data
-original_data = [CompoundSpectrum.xz_bins, CompoundSpectrum.spectra, CompoundSpectrum.peak_pos, CompoundSpectrum.amplitudes]
+original_data = [CompoundSpectrum.mz_bins, CompoundSpectrum.spectra, CompoundSpectrum.peak_pos, CompoundSpectrum.amplitudes]
 
 # safe synthetic data to HDF5
 file_name = "first_safe_example"

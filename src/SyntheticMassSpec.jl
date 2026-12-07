@@ -30,9 +30,7 @@ module SynthMassSpec
         mz_bins = collect(1.0:bins)
         peak_pos = zeros(comps, 3)           # 3 peaks per compound
         amplitudes = zeros(comps, 3)
-
-        # add noise to spectrum
-        spectra .+= abs.(0.5 .* randn(comps, bins))
+        
 
         # calculate peaks for each compound
         for i in 1:comps
@@ -50,6 +48,8 @@ module SynthMassSpec
             end
         end
 
+        # add noise to spectrum
+        spectra += abs.(2 .* randn(comps, bins))
         
         # ; allows to access each return example: .spectra
         return (; spectra, peak_pos, mz_bins, amplitudes)

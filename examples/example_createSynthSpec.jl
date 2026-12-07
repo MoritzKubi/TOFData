@@ -18,6 +18,7 @@ default(reuse=false)
 # create plots
 plt = plotSpec(CompoundSpectrum.spectra, M, "", true)
 
+# if only one plot is created, it still has to be accessed directly using [1]
 plt2 = plotSpec(TotalSpectrum, M, "total spectrum")[1]
 plt3 = plotSpec(CompoundSpectrum.spectra, M, "combined spectra", false)[1]
 
